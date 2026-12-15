@@ -1,0 +1,54 @@
+{
+  "name": "aegis-harvest-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AegisHarvest: verifiable agricultural supply chains and encrypted data sharing",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build:prod": "vite build",
+    "build:stage": "vite build --mode staging",
+    "preview": "vite preview --host 0.0.0.0",
+    "lint": "eslint src tests vite.config.js",
+    "test:unit": "vitest run",
+    "test:ci": "npm run lint && npm run test:unit && npm run build:prod"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "axios": "1.21.1",
+    "element-plus": "2.14.9",
+    "js-cookie": "3.0.8",
+    "normalize.css": "8.0.1",
+    "nprogress": "0.2.0",
+    "path-to-regexp": "9.0.0",
+    "pinia": "4.1.0",
+    "qrcode": "1.5.4",
+    "vue": "3.5.46",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/test-utils": "2.6.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "globals": "17.14.0",
+    "jsdom": "31.0.1",
+    "playwright": "1.65.0",
+    "prettier": "3.10.1",
+    "sass": "1.108.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0",
+    "npm": ">=10"
+  },
+  "license": "MIT",
+  "overrides": {
+    "js-beautify": {
+      "glob": "15.0.0",
+      "editorconfig": "4.0.2"
+    }
+  }
+}

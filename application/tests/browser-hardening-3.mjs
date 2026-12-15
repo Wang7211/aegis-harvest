@@ -1,0 +1,21 @@
+import fs from 'node:fs'
+import {base,checks,check,fixture,call,view,chromium} from './acceptance-lib.mjs'
+const f=await fixture(),u=f.users,h=JSON.parse(fs.readFileSync('tmp/implementation/hardening-3-result.json','utf8')),result={checks},output='tmp/implementation/browser-hardening-3-result.json'
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':undefined)})
+const errors=[]
+async function login(user){const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/#/login');await page.getByPlaceholder('请输入用户名',{exact:true}).fill(user.username);await page.getByPlaceholder('请输入密码',{exact:true}).fill(user.password);await page.getByRole('button',{name:'登录',exact:true}).click();await page.getByRole('heading',{name:'供应链协作工作台'}).waitFor();await page.locator('.workspace > .el-loading-mask').waitFor({state:'hidden',timeout:90000});return page}
+async function uploadForm(page,name,typeLabel,bytes,caseId){await page.getByRole('tab',{name:'资料与共享'}).click();await page.getByRole('button',{name:'上传业务资料',exact:true}).click();const dialog=page.getByRole('dialog',{name:'上传业务资料'});await dialog.locator('.el-form-item').filter({hasText:'关联批次'}).locator('.el-select').click();await page.getByRole('option').filter({hasText:h.batchId}).click();await dialog.locator('.el-form-item').filter({hasText:'资料类型'}).locator('.el-select').click();await page.getByRole('option',{name:typeLabel,exact:true}).click();if(caseId){await dialog.locator('.el-form-item').filter({hasText:'关联待复核异常'}).locator('.el-select').click();await page.getByRole('option').filter({hasText:caseId}).click()}await dialog.locator('input[type=file]').setInputFiles({name,mimeType:typeLabel==='冷链温度记录'?'text/csv':'application/pdf',buffer:bytes});await dialog.getByRole('button',{name:'加密上传并存证',exact:true}).click();await dialog.waitFor({state:'hidden',timeout:180000})}
+try{
+ const carrier=await login(u.logistics),name='browser-signed-temperature-'+Date.now()+'.csv'
+ await uploadForm(carrier,name,'冷链温度记录',Buffer.from('time,temperature\na,4\nb,15\nc,5\n'))
+ const state=await view(u.quality),doc=state.documents.find(d=>d.name===name),c=state.cases.find(c=>c.documentId===doc.id)
+ check('actual CSV form submits content-bound measurement and awaits backend freeze',doc.measurement.count===3&&doc.measurement.max===15&&state.batches.find(b=>b.id===h.batchId).status==='frozen')
+ const quality=await login(u.quality),reviewName='browser-bound-review-'+Date.now()+'.pdf'
+ await uploadForm(quality,reviewName,'异常复核报告',fs.readFileSync('application/tests/fixtures/inspection.pdf'),c.id)
+ await quality.getByRole('tab',{name:'异常与审计'}).click();const row=quality.locator('#pane-cases .el-table').first().locator('tr').filter({hasText:doc.id})
+ await row.getByRole('button',{name:'登记复核结论'}).click();const dialog=quality.getByRole('dialog',{name:'登记复核结论'});check('review form requires report and conclusion',await dialog.getByRole('button',{name:'签名并提交复核'}).isDisabled());await dialog.locator('.el-select').click();await quality.getByRole('option',{name:reviewName,exact:true}).click();await dialog.locator('textarea').fill('复核报告确认短时波动未影响质量，允许继续运输');await dialog.getByRole('button',{name:'签名并提交复核'}).click();await dialog.waitFor({state:'hidden'});await row.getByText('已复核',{exact:true}).waitFor()
+ await row.getByRole('button',{name:'复核解冻'}).click();const prompt=quality.locator('.el-message-box');await prompt.locator('input').fill('依据本次已锚定报告和签名复核恢复运输');await prompt.getByRole('button',{name:/^(确定|确认|OK)$/}).click();await prompt.waitFor({state:'hidden'})
+ for(let i=0;i<30;i++){if((await call('/api/public/batches/'+h.batchId)).data.status==='in_transit')break;await new Promise(r=>setTimeout(r,500))}
+ const restored=(await call('/api/public/batches/'+h.batchId)).data;check('browser signs review and restores transport with anchored evidence',restored.status==='in_transit'&&restored.reviewedAfterFreeze&&!!restored.lastReviewDocument)
+ check('signed exception pages have no browser runtime errors',errors.length===0);result.passed=checks.length;console.log(JSON.stringify({passed:checks.length,output}))
+}finally{fs.writeFileSync(output,JSON.stringify(result,null,2));await browser.close()}

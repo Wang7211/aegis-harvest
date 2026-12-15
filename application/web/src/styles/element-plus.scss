@@ -1,0 +1,16 @@
+// Minimal compatibility rules. Typography and dialogs are owned by flow.scss.
+.el-upload input[type='file'] {
+  display: none;
+}
+.el-upload__input {
+  display: none;
+}
+.upload-container .el-upload {
+  width: 100%;
+}
+.el-dropdown-menu a {
+  display: block;
+}
+.el-range-separator {
+  box-sizing: content-box;
+}

@@ -1,0 +1,241 @@
+name: fabric-trace-app
+
+x-kubo: &kubo
+  image: ipfs/kubo:v0.43.1
+  restart: unless-stopped
+  environment:
+    IPFS_PROFILE: server
+    IPFS_SWARM_KEY_FILE: /run/secrets/swarm.key
+    LIBP2P_FORCE_PNET: '1'
+    GOMEMLIMIT: 192MiB
+    GOMAXPROCS: '2'
+  healthcheck:
+    test: ["CMD", "ipfs", "id"]
+    interval: 10s
+    timeout: 5s
+    retries: 30
+  networks: [storage]
+
+x-cluster: &cluster
+  image: ipfs/ipfs-cluster:v1.1.6
+  restart: unless-stopped
+  networks: [storage]
+  healthcheck:
+    test: ["CMD", "ipfs-cluster-ctl", "id"]
+    interval: 15s
+    timeout: 5s
+    retries: 10
+
+x-cluster-env: &cluster-env
+  CLUSTER_SECRET: ${CLUSTER_SECRET:?Run python init_runtime.py first}
+  CLUSTER_CRDT_TRUSTEDPEERS: '*'
+  CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+  CLUSTER_REPLICATIONFACTORMIN: '2'
+  CLUSTER_REPLICATIONFACTORMAX: '3'
+  CLUSTER_MONITORPINGINTERVAL: 2s
+
+services:
+  mysql:
+    image: mysql:8.4.11
+    container_name: fabrictrace-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:?Run python init_runtime.py first}
+      MYSQL_DATABASE: fabrictrace
+    ports:
+      - "127.0.0.1:3337:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysql -uroot -Nse 'SELECT 1' > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    networks:
+      - business
+
+  app:
+    build:
+      context: .
+      additional_contexts:
+        mpbft: ../blockchain/mpbft
+    image: fabric-trace-app:local
+    container_name: fabric-trace-app
+    environment:
+      FABRIC_CRYPTO_PATH: /app/network/organizations/peerOrganizations/org1.example.com
+      FABRIC_PEER_ENDPOINT: peer0.org1.example.com:7051
+      GIN_MODE: release
+      JWT_SECRET: ${JWT_SECRET:?Run python init_runtime.py first}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      EDGE_PROXY_URL: http://edgeproxy:9600
+      EDGE_PROXY_TOKEN: ${EDGE_PROXY_TOKEN}
+      BOOTSTRAP_ADMIN: ${BOOTSTRAP_ADMIN}
+      BOOTSTRAP_PASSWORD: ${BOOTSTRAP_PASSWORD}
+      ENTERPRISE_AUTH_URL: http://authority-enterprise:9500
+      COLLABORATION_AUTH_URL: http://authority-collaboration:9500
+      ENTERPRISE_AUTH_TOKEN: ${ENTERPRISE_AUTH_TOKEN}
+      COLLABORATION_AUTH_TOKEN: ${COLLABORATION_AUTH_TOKEN}
+      ENTERPRISE_AUTH_PUBLIC: ${ENTERPRISE_AUTH_PUBLIC:-http://localhost:19501}
+      COLLABORATION_AUTH_PUBLIC: ${COLLABORATION_AUTH_PUBLIC:-http://localhost:19502}
+      IPFS_APIS: http://ipfs0:5001,http://ipfs1:5001,http://ipfs2:5001
+      IPFS_CLUSTER_APIS: http://cluster0:9094,http://cluster1:9094,http://cluster2:9094
+    ports:
+      - "${APP_PORT:-19090}:9090"
+    volumes:
+      - ../blockchain/network/organizations:/app/network/organizations:ro
+      - ./backend/files:/app/files
+      - ./.runtime:/app/runtime
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/ping"]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+      retries: 20
+    depends_on:
+      mysql:
+        condition: service_healthy
+      edgeproxy:
+        condition: service_healthy
+      authority-enterprise:
+        condition: service_healthy
+      authority-collaboration:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fabric
+      - business
+      - authority
+      - control
+
+  edgeproxy:
+    image: fabric-trace-app:local
+    container_name: fabric-trace-edgeproxy
+    command: ["./edgeproxy"]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      EDGE_PROXY_TOKEN: ${EDGE_PROXY_TOKEN}
+      IPFS_APIS: http://ipfs0:5001,http://ipfs1:5001,http://ipfs2:5001
+      IPFS_CLUSTER_APIS: http://cluster0:9094,http://cluster1:9094,http://cluster2:9094
+    networks: [control, storage]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9600/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ipfs0:
+    <<: *kubo
+    container_name: fabric-trace-ipfs0
+    volumes:
+      - ipfs0-data:/data/ipfs
+      - ./.runtime/swarm.key:/run/secrets/swarm.key:ro
+      - ./storage/ipfs-init.sh:/container-init.d/010-private.sh:ro
+    ports: ["127.0.0.1:15001:5001"]
+  ipfs1:
+    <<: *kubo
+    container_name: fabric-trace-ipfs1
+    volumes:
+      - ipfs1-data:/data/ipfs
+      - ./.runtime/swarm.key:/run/secrets/swarm.key:ro
+      - ./storage/ipfs-init.sh:/container-init.d/010-private.sh:ro
+    ports: ["127.0.0.1:15002:5001"]
+  ipfs2:
+    <<: *kubo
+    container_name: fabric-trace-ipfs2
+    volumes:
+      - ipfs2-data:/data/ipfs
+      - ./.runtime/swarm.key:/run/secrets/swarm.key:ro
+      - ./storage/ipfs-init.sh:/container-init.d/010-private.sh:ro
+    ports: ["127.0.0.1:15003:5001"]
+  cluster0:
+    <<: *cluster
+    container_name: fabric-trace-cluster0
+    depends_on: {ipfs0: {condition: service_healthy}}
+    environment:
+      <<: *cluster-env
+      CLUSTER_PEERNAME: storage0
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs0/tcp/5001
+    volumes: [cluster0-data:/data/ipfs-cluster]
+    ports: ["127.0.0.1:19094:9094"]
+  cluster1:
+    <<: *cluster
+    container_name: fabric-trace-cluster1
+    depends_on: {ipfs1: {condition: service_healthy}}
+    environment:
+      <<: *cluster-env
+      CLUSTER_PEERNAME: storage1
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs1/tcp/5001
+    volumes: [cluster1-data:/data/ipfs-cluster]
+  cluster2:
+    <<: *cluster
+    container_name: fabric-trace-cluster2
+    depends_on: {ipfs2: {condition: service_healthy}}
+    environment:
+      <<: *cluster-env
+      CLUSTER_PEERNAME: storage2
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs2/tcp/5001
+    volumes: [cluster2-data:/data/ipfs-cluster]
+  authority-enterprise:
+    image: fabric-trace-app:local
+    container_name: fabric-trace-aa-enterprise
+    command: ["./authority"]
+    environment:
+      AUTHORITY_DOMAIN: enterprise
+      AUTHORITY_TOKEN: ${ENTERPRISE_AUTH_TOKEN}
+      BROWSER_ORIGINS: http://localhost:${APP_PORT:-19090},http://127.0.0.1:${APP_PORT:-19090}
+    volumes: [enterprise-keys:/data]
+    ports: ["127.0.0.1:19501:9500"]
+    networks: [authority]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9500/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  authority-collaboration:
+    image: fabric-trace-app:local
+    container_name: fabric-trace-aa-collaboration
+    command: ["./authority"]
+    environment:
+      AUTHORITY_DOMAIN: collaboration
+      AUTHORITY_TOKEN: ${COLLABORATION_AUTH_TOKEN}
+      BROWSER_ORIGINS: http://localhost:${APP_PORT:-19090},http://127.0.0.1:${APP_PORT:-19090}
+    volumes: [collaboration-keys:/data]
+    ports: ["127.0.0.1:19502:9500"]
+    networks: [authority]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9500/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  ipfs0-data:
+  ipfs1-data:
+  ipfs2-data:
+  cluster0-data:
+  cluster1-data:
+  cluster2-data:
+  enterprise-keys:
+  collaboration-keys:
+
+networks:
+  business:
+    name: fabric_trace_business
+    internal: true
+  authority:
+    name: fabric_trace_authority
+  control:
+    name: fabric_trace_control
+    internal: true
+  storage:
+    name: fabric_trace_storage
+  fabric:
+    name: fabric_test
+    external: true

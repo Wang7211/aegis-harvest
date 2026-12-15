@@ -1,0 +1,641 @@
+/*
+Copyright IBM Corp. All Rights Reserved.
+
+SPDX-License-Identifier: Apache-2.0
+*/
+
+package multichannel
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/golang/protobuf/proto"
+	cb "github.com/hyperledger/fabric-protos-go/common"
+	ab "github.com/hyperledger/fabric-protos-go/orderer"
+	"github.com/hyperledger/fabric/bccsp/sw"
+	"github.com/hyperledger/fabric/common/channelconfig"
+	"github.com/hyperledger/fabric/common/ledger/blockledger"
+	"github.com/hyperledger/fabric/common/ledger/blockledger/fileledger"
+	"github.com/hyperledger/fabric/common/metrics/disabled"
+	"github.com/hyperledger/fabric/common/policies"
+	"github.com/hyperledger/fabric/core/config/configtest"
+	"github.com/hyperledger/fabric/internal/configtxgen/encoder"
+	"github.com/hyperledger/fabric/internal/configtxgen/genesisconfig"
+	"github.com/hyperledger/fabric/internal/pkg/identity"
+	"github.com/hyperledger/fabric/orderer/common/blockcutter"
+	"github.com/hyperledger/fabric/orderer/common/localconfig"
+	"github.com/hyperledger/fabric/orderer/common/multichannel/mocks"
+	"github.com/hyperledger/fabric/orderer/common/types"
+	"github.com/hyperledger/fabric/orderer/consensus"
+	"github.com/hyperledger/fabric/protoutil"
+	"github.com/pkg/errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+//go:generate counterfeiter -o mocks/resources.go --fake-name Resources . resources
+
+type resources interface {
+	channelconfig.Resources
+}
+
+//go:generate counterfeiter -o mocks/orderer_config.go --fake-name OrdererConfig . ordererConfig
+
+type ordererConfig interface {
+	channelconfig.Orderer
+}
+
+//go:generate counterfeiter -o mocks/orderer_capabilities.go --fake-name OrdererCapabilities . ordererCapabilities
+
+type ordererCapabilities interface {
+	channelconfig.OrdererCapabilities
+}
+
+//go:generate counterfeiter -o mocks/channel_config.go --fake-name ChannelConfig . channelConfig
+
+type channelConfig interface {
+	channelconfig.Channel
+}
+
+//go:generate counterfeiter -o mocks/channel_capabilities.go --fake-name ChannelCapabilities . channelCapabilities
+
+type channelCapabilities interface {
+	channelconfig.ChannelCapabilities
+}
+
+//go:generate counterfeiter -o mocks/signer_serializer.go --fake-name SignerSerializer . signerSerializer
+
+type signerSerializer interface {
+	identity.SignerSerializer
+}
+
+//go:generate counterfeiter -o mocks/consenter.go --fake-name Consenter . consenter
+type consenter interface {
+	consensus.Consenter
+	consensus.ClusterConsenter
+}
+
+func mockCrypto() *mocks.SignerSerializer {
+	return &mocks.SignerSerializer{}
+}
+
+func newFactory(dir string) blockledger.Factory {
+	rlf, err := fileledger.New(dir, &disabled.Provider{})
+	if err != nil {
+		panic(err)
+	}
+
+	return rlf
+}
+
+func newLedgerAndFactory(dir string, chainID string, genesisBlockSys *cb.Block) (blockledger.Factory, blockledger.ReadWriter) {
+	rlf := newFactory(dir)
+	rl := newLedger(rlf, chainID, genesisBlockSys)
+	return rlf, rl
+}
+
+func newLedger(rlf blockledger.Factory, chainID string, genesisBlockSys *cb.Block) blockledger.ReadWriter {
+	rl, err := rlf.GetOrCreate(chainID)
+	if err != nil {
+		panic(err)
+	}
+
+	if genesisBlockSys != nil {
+		err = rl.Append(genesisBlockSys)
+		if err != nil {
+			panic(err)
+		}
+	}
+	return rl
+}
+
+func testMessageOrderAndRetrieval(maxMessageCount uint32, chainID string, chainSupport *ChainSupport, lr blockledger.ReadWriter, t *testing.T) {
+	messages := make([]*cb.Envelope, maxMessageCount)
+	for i := range maxMessageCount {
+		messages[i] = makeNormalTx(chainID, int(i))
+	}
+	for _, message := range messages {
+		chainSupport.Order(message, 0)
+	}
+	it, _ := lr.Iterator(&ab.SeekPosition{Type: &ab.SeekPosition_Specified{Specified: &ab.SeekSpecified{Number: 1}}})
+	defer it.Close()
+	block, status := it.Next()
+	require.Equal(t, cb.Status_SUCCESS, status, "Could not retrieve block")
+	for i := range maxMessageCount {
+		require.True(t, proto.Equal(messages[i], protoutil.ExtractEnvelopeOrPanic(block, int(i))), "Block contents wrong at index %d", i)
+	}
+}
+
+func TestConfigTx(t *testing.T) {
+	// system channel
+	confSys := genesisconfig.Load(genesisconfig.SampleInsecureSoloProfile, configtest.GetDevConfigDir())
+	genesisBlockSys := encoder.New(confSys).GenesisBlock()
+
+	// Tests for a normal channel which contains 3 config transactions and other
+	// normal transactions to make sure the right one returned
+	t.Run("GetConfigTx - ok", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		_, rl := newLedgerAndFactory(tmpdir, "testchannelid", genesisBlockSys)
+		for i := range 5 {
+			rl.Append(blockledger.CreateNextBlock(rl, []*cb.Envelope{makeNormalTx("testchannelid", i)}))
+		}
+		rl.Append(blockledger.CreateNextBlock(rl, []*cb.Envelope{makeConfigTx("testchannelid", 5)}))
+		ctx := makeConfigTx("testchannelid", 6)
+		rl.Append(blockledger.CreateNextBlock(rl, []*cb.Envelope{ctx}))
+
+		// block with LAST_CONFIG metadata in SIGNATURES field
+		block := blockledger.CreateNextBlock(rl, []*cb.Envelope{makeNormalTx("testchannelid", 7)})
+		blockSignatureValue := protoutil.MarshalOrPanic(&cb.OrdererBlockMetadata{
+			LastConfig: &cb.LastConfig{Index: 7},
+		})
+		block.Metadata.Metadata[cb.BlockMetadataIndex_SIGNATURES] = protoutil.MarshalOrPanic(&cb.Metadata{Value: blockSignatureValue})
+		rl.Append(block)
+
+		pctx := configTx(rl)
+		require.True(t, proto.Equal(pctx, ctx), "Did not select most recent config transaction")
+	})
+}
+
+func TestNewRegistrar(t *testing.T) {
+	// system channel
+	confSys := genesisconfig.Load(genesisconfig.SampleInsecureSoloProfile, configtest.GetDevConfigDir())
+	genesisBlockSys := encoder.New(confSys).GenesisBlock()
+
+	cryptoProvider, err := sw.NewDefaultSecurityLevelWithKeystore(sw.NewDummyKeyStore())
+	require.NoError(t, err)
+
+	// This test checks to make sure the orderer can come up if it cannot find any chains
+	t.Run("No chains", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		lf, err := fileledger.New(tmpdir, &disabled.Provider{})
+		require.NoError(t, err)
+
+		consenters := map[string]consensus.Consenter{"mpbft": &mocks.Consenter{}}
+
+		var manager *Registrar
+		require.NotPanics(t, func() {
+			manager = NewRegistrar(localconfig.TopLevel{}, lf, mockCrypto(), &disabled.Provider{}, cryptoProvider, nil)
+			manager.Initialize(consenters)
+		}, "Should not panic when starting without a system channel")
+		require.NotNil(t, manager)
+		list := manager.ChannelList()
+		require.Equal(t, types.ChannelList{}, list)
+		info, err := manager.ChannelInfo("my-channel")
+		require.EqualError(t, err, types.ErrChannelNotExist.Error())
+		require.Equal(t, types.ChannelInfo{}, info)
+	})
+
+	// This test checks to make sure that the orderer refuses to come up if there are multiple system channels
+	t.Run("Multiple system chains - failure", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		lf, err := fileledger.New(tmpdir, &disabled.Provider{})
+		require.NoError(t, err)
+
+		for _, id := range []string{"foo", "bar"} {
+			rl, err := lf.GetOrCreate(id)
+			require.NoError(t, err)
+
+			err = rl.Append(encoder.New(confSys).GenesisBlockForChannel(id))
+			require.NoError(t, err)
+		}
+
+		consenter := &mocks.Consenter{}
+		consenter.HandleChainCalls(handleChain)
+		consenters := map[string]consensus.Consenter{confSys.Orderer.OrdererType: consenter}
+
+		require.Panics(t, func() {
+			NewRegistrar(localconfig.TopLevel{}, lf, mockCrypto(), &disabled.Provider{}, cryptoProvider, nil).Initialize(consenters)
+		}, "Two system channels should have caused panic")
+	})
+
+	// This test essentially brings the entire system up and is ultimately what main.go will replicate
+	t.Run("Correct flow with system channel", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		lf, rl := newLedgerAndFactory(tmpdir, "testchannelid", genesisBlockSys)
+
+		consenter := &mocks.Consenter{}
+		consenter.HandleChainCalls(handleChain)
+		consenters := map[string]consensus.Consenter{confSys.Orderer.OrdererType: consenter}
+
+		manager := NewRegistrar(localconfig.TopLevel{}, lf, mockCrypto(), &disabled.Provider{}, cryptoProvider, nil)
+		manager.Initialize(consenters)
+
+		chainSupport := manager.GetChain("Fake")
+		require.Nilf(t, chainSupport, "Should not have found a chain that was not created")
+
+		chainSupport = manager.GetChain("testchannelid")
+		require.NotNilf(t, chainSupport, "Should have gotten chain which was initialized by ledger")
+
+		list := manager.ChannelList()
+		require.NotNil(t, list.SystemChannel)
+
+		require.Equal(
+			t,
+			types.ChannelList{
+				SystemChannel: &types.ChannelInfoShort{Name: "testchannelid", URL: ""},
+				Channels:      nil,
+			},
+			list,
+		)
+
+		info, err := manager.ChannelInfo("testchannelid")
+		require.NoError(t, err)
+		require.Equal(t,
+			types.ChannelInfo{Name: "testchannelid", URL: "", ConsensusRelation: "other", Status: "active", Height: 1},
+			info,
+		)
+
+		testMessageOrderAndRetrieval(confSys.Orderer.BatchSize.MaxMessageCount, "testchannelid", chainSupport, rl, t)
+	})
+}
+
+type joinBlock struct {
+	channel string
+	block   *cb.Block
+}
+
+func createJoinBlockFileRepoDirWithBlocks(t *testing.T, tmpdir string, joinBlocks ...*joinBlock) {
+	joinBlockRepoPath := filepath.Join(tmpdir, "pendingops", "join")
+	err := os.MkdirAll(joinBlockRepoPath, 0o755)
+	require.NoError(t, err)
+	for _, jb := range joinBlocks {
+		blockBytes, err := proto.Marshal(jb.block)
+		require.NoError(t, err)
+		err = os.WriteFile(filepath.Join(joinBlockRepoPath, fmt.Sprintf("%s.join", jb.channel)), blockBytes, 0o600)
+		require.NoError(t, err)
+	}
+}
+
+func TestCreateChain(t *testing.T) {
+	// system channel
+	confSys := genesisconfig.Load(genesisconfig.SampleInsecureSoloProfile, configtest.GetDevConfigDir())
+	genesisBlockSys := encoder.New(confSys).GenesisBlock()
+
+	cryptoProvider, err := sw.NewDefaultSecurityLevelWithKeystore(sw.NewDummyKeyStore())
+	require.NoError(t, err)
+
+	t.Run("Create chain", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		lf, _ := newLedgerAndFactory(tmpdir, "testchannelid", genesisBlockSys)
+
+		consenter := &mocks.Consenter{}
+		consenter.HandleChainCalls(handleChainCluster)
+		consenters := map[string]consensus.Consenter{confSys.Orderer.OrdererType: consenter}
+
+		manager := NewRegistrar(localconfig.TopLevel{}, lf, mockCrypto(), &disabled.Provider{}, cryptoProvider, nil)
+		manager.Initialize(consenters)
+
+		ledger, err := lf.GetOrCreate("mychannel")
+		require.NoError(t, err)
+
+		genesisBlock := encoder.New(confSys).GenesisBlockForChannel("mychannel")
+		ledger.Append(genesisBlock)
+
+		// Before creating the chain, it doesn't exist
+		require.Nil(t, manager.GetChain("mychannel"))
+		// After creating the chain, it exists
+		manager.CreateChain("mychannel")
+		chain := manager.GetChain("mychannel")
+		require.NotNil(t, chain)
+
+		list := manager.ChannelList()
+		require.Equal(
+			t,
+			types.ChannelList{
+				SystemChannel: &types.ChannelInfoShort{Name: "testchannelid", URL: ""},
+				Channels:      []types.ChannelInfoShort{{Name: "mychannel", URL: ""}},
+			},
+			list,
+		)
+
+		info, err := manager.ChannelInfo("testchannelid")
+		require.NoError(t, err)
+		require.Equal(t,
+			types.ChannelInfo{Name: "testchannelid", URL: "", ConsensusRelation: types.ConsensusRelationConsenter, Status: types.StatusActive, Height: 1},
+			info,
+		)
+
+		info, err = manager.ChannelInfo("mychannel")
+		require.NoError(t, err)
+		require.Equal(t,
+			types.ChannelInfo{Name: "mychannel", URL: "", ConsensusRelation: types.ConsensusRelationConsenter, Status: types.StatusActive, Height: 1},
+			info,
+		)
+
+		// A subsequent creation, replaces the chain.
+		manager.CreateChain("mychannel")
+		chain2 := manager.GetChain("mychannel")
+		require.NotNil(t, chain2)
+		// They are not the same
+		require.NotEqual(t, chain, chain2)
+		// The old chain is halted
+		_, ok := <-chain.Chain.(*mockChainCluster).queue
+		require.False(t, ok)
+
+		// The new chain is not halted: Close the channel to prove that.
+		close(chain2.Chain.(*mockChainCluster).queue)
+	})
+
+	// This test brings up the entire system, with the mock consenter, including the broadcasters etc. and creates a new chain
+	t.Run("New chain", func(t *testing.T) {
+		expectedLastConfigSeq := uint64(1)
+		newChainID := "test-new-chain"
+
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		lf, rl := newLedgerAndFactory(tmpdir, "testchannelid", genesisBlockSys)
+
+		consenter := &mocks.Consenter{}
+		consenter.HandleChainCalls(handleChain)
+		consenters := map[string]consensus.Consenter{confSys.Orderer.OrdererType: consenter}
+
+		manager := NewRegistrar(localconfig.TopLevel{}, lf, mockCrypto(), &disabled.Provider{}, cryptoProvider, nil)
+		manager.Initialize(consenters)
+		orglessChannelConf := genesisconfig.Load(genesisconfig.SampleSingleMSPChannelProfile, configtest.GetDevConfigDir())
+		orglessChannelConf.Application.Organizations = nil
+		envConfigUpdate, err := encoder.MakeChannelCreationTransaction(newChainID, mockCrypto(), orglessChannelConf)
+		require.NoError(t, err, "Constructing chain creation tx")
+
+		res, err := manager.NewChannelConfig(envConfigUpdate)
+		require.NoError(t, err, "Constructing initial channel config")
+
+		configEnv, err := res.ConfigtxValidator().ProposeConfigUpdate(envConfigUpdate)
+		require.NoError(t, err, "Proposing initial update")
+		require.Equal(t, expectedLastConfigSeq, configEnv.GetConfig().Sequence, "Sequence of config envelope for new channel should always be set to %d", expectedLastConfigSeq)
+
+		ingressTx, err := protoutil.CreateSignedEnvelope(cb.HeaderType_CONFIG, newChainID, mockCrypto(), configEnv, msgVersion, epoch)
+		require.NoError(t, err, "Creating ingresstx")
+
+		wrapped := wrapConfigTx(ingressTx)
+
+		chainSupport := manager.GetChain(manager.SystemChannelID())
+		require.NotNilf(t, chainSupport, "Could not find system channel")
+
+		chainSupport.Configure(wrapped, 0)
+		func() {
+			it, _ := rl.Iterator(&ab.SeekPosition{Type: &ab.SeekPosition_Specified{Specified: &ab.SeekSpecified{Number: 1}}})
+			defer it.Close()
+			block, status := it.Next()
+			if status != cb.Status_SUCCESS {
+				t.Fatalf("Could not retrieve block")
+			}
+			if len(block.Data.Data) != 1 {
+				t.Fatalf("Should have had only one message in the orderer transaction block")
+			}
+
+			require.True(t, proto.Equal(wrapped, protoutil.UnmarshalEnvelopeOrPanic(block.Data.Data[0])), "Orderer config block contains wrong transaction")
+		}()
+
+		chainSupport = manager.GetChain(newChainID)
+		if chainSupport == nil {
+			t.Fatalf("Should have gotten new chain which was created")
+		}
+
+		messages := make([]*cb.Envelope, confSys.Orderer.BatchSize.MaxMessageCount)
+		for i := 0; i < int(confSys.Orderer.BatchSize.MaxMessageCount); i++ {
+			messages[i] = makeNormalTx(newChainID, i)
+		}
+
+		for _, message := range messages {
+			chainSupport.Order(message, 0)
+		}
+
+		it, _ := chainSupport.Reader().Iterator(&ab.SeekPosition{Type: &ab.SeekPosition_Specified{Specified: &ab.SeekSpecified{Number: 0}}})
+		defer it.Close()
+		block, status := it.Next()
+		if status != cb.Status_SUCCESS {
+			t.Fatalf("Could not retrieve new chain genesis block")
+		}
+		if len(block.Data.Data) != 1 {
+			t.Fatalf("Should have had only one message in the new genesis block")
+		}
+
+		require.True(t, proto.Equal(ingressTx, protoutil.UnmarshalEnvelopeOrPanic(block.Data.Data[0])), "Genesis block contains wrong transaction")
+
+		block, status = it.Next()
+		if status != cb.Status_SUCCESS {
+			t.Fatalf("Could not retrieve block on new chain")
+		}
+		for i := 0; i < int(confSys.Orderer.BatchSize.MaxMessageCount); i++ {
+			if !proto.Equal(protoutil.ExtractEnvelopeOrPanic(block, i), messages[i]) {
+				t.Errorf("Block contents wrong at index %d in new chain", i)
+			}
+		}
+
+		cryptoProvider, err := sw.NewDefaultSecurityLevelWithKeystore(sw.NewDummyKeyStore())
+		require.NoError(t, err)
+		rcs, err := newChainSupport(manager, chainSupport.ledgerResources, consenters, mockCrypto(), blockcutter.NewMetrics(&disabled.Provider{}), cryptoProvider)
+		require.NoError(t, err)
+		require.Equal(t, expectedLastConfigSeq, rcs.lastConfigSeq, "On restart, incorrect lastConfigSeq")
+	})
+}
+
+func TestResourcesCheck(t *testing.T) {
+	mockOrderer := &mocks.OrdererConfig{}
+	mockOrdererCaps := &mocks.OrdererCapabilities{}
+	mockOrderer.CapabilitiesReturns(mockOrdererCaps)
+	mockChannel := &mocks.ChannelConfig{}
+	mockChannelCaps := &mocks.ChannelCapabilities{}
+	mockChannel.CapabilitiesReturns(mockChannelCaps)
+
+	mockResources := &mocks.Resources{}
+	mockResources.PolicyManagerReturns(&policies.ManagerImpl{})
+
+	t.Run("GoodResources", func(t *testing.T) {
+		mockResources.OrdererConfigReturns(mockOrderer, true)
+		mockResources.ChannelConfigReturns(mockChannel)
+
+		err := checkResources(mockResources)
+		require.NoError(t, err)
+	})
+
+	t.Run("MissingOrdererConfigPanic", func(t *testing.T) {
+		mockResources.OrdererConfigReturns(nil, false)
+
+		err := checkResources(mockResources)
+		require.Error(t, err)
+		require.Regexp(t, "config does not contain orderer config", err.Error())
+	})
+
+	t.Run("MissingOrdererCapability", func(t *testing.T) {
+		mockResources.OrdererConfigReturns(mockOrderer, true)
+		mockOrdererCaps.SupportedReturns(errors.New("An error"))
+
+		err := checkResources(mockResources)
+		require.Error(t, err)
+		require.Regexp(t, "config requires unsupported orderer capabilities:", err.Error())
+
+		// reset
+		mockOrdererCaps.SupportedReturns(nil)
+	})
+
+	t.Run("MissingChannelCapability", func(t *testing.T) {
+		mockChannelCaps.SupportedReturns(errors.New("An error"))
+
+		err := checkResources(mockResources)
+		require.Error(t, err)
+		require.Regexp(t, "config requires unsupported channel capabilities:", err.Error())
+	})
+
+	t.Run("MissingOrdererConfigPanic", func(t *testing.T) {
+		mockResources.OrdererConfigReturns(nil, false)
+
+		require.Panics(t, func() {
+			checkResourcesOrPanic(mockResources)
+		})
+	})
+}
+
+// The registrar's BroadcastChannelSupport implementation should reject message types which should not be processed directly.
+func TestBroadcastChannelSupport(t *testing.T) {
+	// system channel
+	confSys := genesisconfig.Load(genesisconfig.SampleInsecureSoloProfile, configtest.GetDevConfigDir())
+	genesisBlockSys := encoder.New(confSys).GenesisBlock()
+
+	cryptoProvider, err := sw.NewDefaultSecurityLevelWithKeystore(sw.NewDummyKeyStore())
+	require.NoError(t, err)
+
+	t.Run("Rejection", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		ledgerFactory, _ := newLedgerAndFactory(tmpdir, "testchannelid", genesisBlockSys)
+		consenter := &mocks.Consenter{}
+		consenter.HandleChainCalls(handleChain)
+		mockConsenters := map[string]consensus.Consenter{confSys.Orderer.OrdererType: consenter}
+		registrar := NewRegistrar(localconfig.TopLevel{}, ledgerFactory, mockCrypto(), &disabled.Provider{}, cryptoProvider, nil)
+		registrar.Initialize(mockConsenters)
+		randomValue := 1
+		configTx := makeConfigTx("testchannelid", randomValue)
+		_, _, _, err = registrar.BroadcastChannelSupport(configTx)
+		require.Error(t, err, "Messages of type HeaderType_CONFIG should return an error.")
+	})
+
+	t.Run("No system channel", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "registrar_test-")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		ledgerFactory, _ := newLedgerAndFactory(tmpdir, "", nil)
+		consenter := &mocks.Consenter{}
+		consenter.HandleChainCalls(handleChain)
+		mockConsenters := map[string]consensus.Consenter{confSys.Orderer.OrdererType: consenter, "mpbft": &mocks.Consenter{}}
+		registrar := NewRegistrar(localconfig.TopLevel{
+			General: localconfig.General{
+				BootstrapMethod: "none",
+				GenesisFile:     "",
+			},
+		}, ledgerFactory, mockCrypto(), &disabled.Provider{}, cryptoProvider, nil)
+		registrar.Initialize(mockConsenters)
+		configTx := makeConfigTxFull("testchannelid", 1)
+		_, _, _, err = registrar.BroadcastChannelSupport(configTx)
+		require.Error(t, err)
+		require.Equal(t, "channel creation request not allowed because the orderer system channel is not defined", err.Error())
+	})
+}
+
+func checkMetrics(t *testing.T, fakeFields *fakeMetricsFields, expectedLabels []string, expectedRelation, expectedStatus, expectedCallCount int) {
+	require.Equal(t, expectedCallCount, fakeFields.fakeConsensusRelation.SetCallCount())
+	require.Equal(t, float64(expectedRelation), fakeFields.fakeConsensusRelation.SetArgsForCall(expectedCallCount-1))
+	require.Equal(t, expectedCallCount, fakeFields.fakeConsensusRelation.WithCallCount())
+	require.Equal(t, expectedLabels, fakeFields.fakeConsensusRelation.WithArgsForCall(expectedCallCount-1))
+	require.Equal(t, expectedCallCount, fakeFields.fakeStatus.SetCallCount())
+	require.Equal(t, float64(expectedStatus), fakeFields.fakeStatus.SetArgsForCall(expectedCallCount-1))
+	require.Equal(t, expectedCallCount, fakeFields.fakeStatus.WithCallCount())
+	require.Equal(t, expectedLabels, fakeFields.fakeStatus.WithArgsForCall(expectedCallCount-1))
+}
+
+func createLedgerAndChain(t *testing.T, r *Registrar, lf blockledger.Factory, b *cb.Block, channel string) {
+	require.Nil(t, r.GetChain(channel))
+	require.NotContains(t, lf.ChannelIDs(), channel)
+	ledger, err := lf.GetOrCreate(channel)
+	require.NoError(t, err)
+	ledger.Append(b)
+	require.Contains(t, lf.ChannelIDs(), channel)
+	r.CreateChain(channel)
+	require.NotNil(t, r.GetChain(channel))
+}
+
+func TestRegistrar_ConfigBlockOrPanic(t *testing.T) {
+	t.Run("Panics when ledger is empty", func(t *testing.T) {
+		tmpdir, err := os.MkdirTemp("", "file-ledger")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		_, l := newLedgerAndFactory(tmpdir, "testchannelid", nil)
+
+		require.PanicsWithValue(t, "Failed to retrieve block", func() {
+			ConfigBlockOrPanic(l)
+		})
+	})
+
+	t.Run("Panics when config block not complete", func(t *testing.T) {
+		block := protoutil.NewBlock(0, nil)
+		block.Metadata.Metadata[cb.BlockMetadataIndex_SIGNATURES] = []byte("bad metadata")
+
+		tmpdir, err := os.MkdirTemp("", "file-ledger")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		_, l := newLedgerAndFactory(tmpdir, "testchannelid", block)
+
+		require.PanicsWithValue(t, "Chain did not have appropriately encoded last config in its latest block", func() {
+			ConfigBlockOrPanic(l)
+		})
+	})
+
+	t.Run("Panics when block referenes invalid config block", func(t *testing.T) {
+		block := protoutil.NewBlock(0, nil)
+		block.Metadata.Metadata[cb.BlockMetadataIndex_SIGNATURES] = protoutil.MarshalOrPanic(&cb.Metadata{
+			Value: protoutil.MarshalOrPanic(&cb.OrdererBlockMetadata{
+				LastConfig: &cb.LastConfig{Index: 2},
+			}),
+		})
+
+		tmpdir, err := os.MkdirTemp("", "file-ledger")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		_, l := newLedgerAndFactory(tmpdir, "testchannelid", block)
+
+		require.PanicsWithValue(t, "Failed to retrieve config block", func() {
+			ConfigBlockOrPanic(l)
+		})
+	})
+
+	t.Run("Returns valid config block", func(t *testing.T) {
+		confSys := genesisconfig.Load(genesisconfig.SampleInsecureSoloProfile, configtest.GetDevConfigDir())
+		genesisBlockSys := encoder.New(confSys).GenesisBlock()
+
+		tmpdir, err := os.MkdirTemp("", "file-ledger")
+		require.NoError(t, err)
+		defer os.RemoveAll(tmpdir)
+
+		_, l := newLedgerAndFactory(tmpdir, "testchannelid", genesisBlockSys)
+
+		cBlock := ConfigBlockOrPanic(l)
+		assert.Equal(t, genesisBlockSys.Header, cBlock.Header)
+		assert.Equal(t, genesisBlockSys.Data, cBlock.Data)
+	})
+}

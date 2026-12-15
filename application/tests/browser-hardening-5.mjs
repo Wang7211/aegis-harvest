@@ -1,0 +1,11 @@
+import fs from 'node:fs'
+import {base,checks,check,administrator,cryptoBrowser} from './acceptance-lib.mjs'
+const {browser}=await cryptoBrowser(),admin=await administrator(),result={checks},output='tmp/implementation/browser-hardening-5-result.json'
+try{
+ const page=await browser.newPage();await page.goto(base+'/#/login');await page.getByPlaceholder('请输入用户名',{exact:true}).fill(admin.username);await page.getByPlaceholder('请输入密码',{exact:true}).fill(admin.password);await page.getByRole('button',{name:'登录',exact:true}).click();await page.getByRole('heading',{name:'供应链协作工作台'}).waitFor();await page.locator('.workspace > .el-loading-mask').waitFor({state:'hidden',timeout:90000})
+ await page.getByRole('tab',{name:'记录检索',exact:true}).click();const pane=page.locator('#pane-records');await pane.locator('.el-table__row').first().waitFor();const first=await pane.locator('.el-table__row').first().textContent();check('browser renders bounded records from paginated API',(await pane.locator('.el-table__row').count())<=20)
+ await pane.locator('.btn-next').click();await page.waitForFunction(first=>document.querySelector('#pane-records .el-table__row')?.textContent!==first,first);check('record pagination changes visible results',await pane.locator('.el-table__row').first().textContent()!==first)
+ await pane.locator('.el-table__row').first().getByRole('button',{name:'查看记录'}).click();await page.getByRole('dialog',{name:'业务记录'}).waitFor();check('record details remain inspectable after paging',await page.getByRole('dialog',{name:'业务记录'}).locator('pre').textContent().then(s=>s.includes('doc_')));await page.getByRole('dialog',{name:'业务记录'}).getByRole('button',{name:/Close|关闭/}).click()
+ await page.getByRole('tab').filter({hasText:/存储|运行/}).click();await page.getByRole('heading',{name:'业务同步任务'}).waitFor();await page.getByText('执行次数',{exact:true}).waitFor();check('operations page shows durable job attempts and retry metadata',await page.getByText('下次重试',{exact:true}).isVisible())
+ await page.screenshot({path:'tmp/implementation/hardening-jobs.png',fullPage:true});result.passed=checks.length;console.log(JSON.stringify({passed:checks.length,output}))
+}finally{fs.writeFileSync(output,JSON.stringify(result,null,2));await browser.close()}

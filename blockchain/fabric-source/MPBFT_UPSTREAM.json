@@ -1,0 +1,8 @@
+{
+  "tag": "v2.5.16",
+  "commit": "f871cf92a026aba7b12e6f06d71ded3e6e659d71",
+  "moduleVersion": "v1.4.0-rc1.0.20260617221605-f871cf92a026",
+  "moduleSum": "h1:7Ed/S++pnTgpVQRz0wZD2dAxI1jLKSpWmphfkdZEQ4Y=",
+  "moduleGoModSum": "h1:qK/M7VTtVx27hD3thFWQKs11HHtm8YaouGxiV/Wz03E=",
+  "verifiedBy": "Go checksum database"
+}

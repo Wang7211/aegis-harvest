@@ -1,0 +1,6 @@
+**
+!build/
+!build/orderer
+!fabric-source/
+!fabric-source/sampleconfig/
+!fabric-source/sampleconfig/orderer.yaml

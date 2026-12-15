@@ -1,0 +1,17 @@
+app:
+  name: "fabricTraceServer"
+  mode: "dev"
+  ip : 0.0.0.0
+  port: 9090
+  salt: "testsalt"
+jwt:
+  secret: "testsecret"
+  issuer: "fabricTraceServer"
+mysql:
+  host: "127.0.0.1"
+  port: 3306
+  user: "root"  
+  password : "123456"
+  charset: "utf8mb4"
+  db : "fabrictrace"
+  

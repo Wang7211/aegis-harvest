@@ -1,0 +1,11 @@
+# Host-built artifacts use the same pinned Go/Node versions as Dockerfile.
+FROM alpine:latest
+WORKDIR /app
+COPY server authority edgeproxy zoneinfo.zip ./
+COPY settings ./settings
+COPY dist ./dist
+RUN test -s /etc/ssl/certs/ca-certificates.crt && chmod +x ./server ./authority ./edgeproxy && mkdir -p files/images files/uploadfiles files/downloadfiles
+LABEL org.fabrictrace.version="2.0"
+ENV ZONEINFO=/app/zoneinfo.zip
+EXPOSE 9090
+CMD ["./server"]

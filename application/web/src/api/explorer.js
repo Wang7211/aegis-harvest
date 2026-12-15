@@ -1,0 +1,12 @@
+import request from '@/utils/request'
+const get = (path, params) => request({ url: '/api/explorer/' + path, method: 'get', params })
+export const summary = () => get('summary')
+export const consensus = () => get('consensus')
+export const blocks = (params) => get('blocks', params)
+export const block = (id) => get('blocks/' + encodeURIComponent(id))
+export const transactions = (params) => get('transactions', params)
+export const transaction = (id) => get('transactions/' + encodeURIComponent(id))
+export const anchors = (params) => get('anchors', params)
+export const anchor = (id, params) => get('anchors/' + encodeURIComponent(id), params)
+export const search = (q) => get('search', { q })
+export const verify = (data) => request({ url: '/api/explorer/verify', method: 'post', data })

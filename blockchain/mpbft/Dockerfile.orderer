@@ -1,0 +1,4 @@
+FROM hyperledger/fabric-orderer:2.5.16
+COPY build/orderer /usr/local/bin/orderer
+COPY fabric-source/sampleconfig/orderer.yaml /etc/hyperledger/fabric/orderer.yaml
+RUN chmod 0755 /usr/local/bin/orderer

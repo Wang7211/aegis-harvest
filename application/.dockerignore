@@ -1,0 +1,12 @@
+web/node_modules
+web/dist
+web/public/crypto/*.wasm
+web/public/crypto/wasm_exec.js
+backend/files
+backend/tmp
+backend/runtime
+backend/dist
+backend/blockchain
+.runtime
+.env
+tests

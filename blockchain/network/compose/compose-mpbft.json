@@ -1,0 +1,2441 @@
+{
+  "name": "fabric-trace",
+  "networks": {
+    "test": {
+      "name": "fabric_test",
+      "ipam": {}
+    }
+  },
+  "services": {
+    "orderer.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "7050",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "7053",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20501",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 9443,
+          "published": "9443",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node1.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer2.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer2.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7052",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7052,
+          "published": "7052",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "7055",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20502",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 9443,
+          "published": "9445",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer2.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node2.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer2.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer3.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer3.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7054",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7054,
+          "published": "7054",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "7057",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20503",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 9443,
+          "published": "9447",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer3.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node3.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer3.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer0.org1.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer0.org1.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer0org1\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer0.org1.example.com:9444",
+        "CORE_PEER_ADDRESS": "peer0.org1.example.com:7051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer0.org1.example.com:7052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:7052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org1.example.com:7051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer0.org1.example.com:7051",
+        "CORE_PEER_ID": "peer0.org1.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:7051",
+        "CORE_PEER_LOCALMSPID": "Org1MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 7051,
+          "published": "7051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9444,
+          "published": "9444",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer0.org1.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer0.org2.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer0.org2.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer0org2\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer0.org2.example.com:9455",
+        "CORE_PEER_ADDRESS": "peer0.org2.example.com:9051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer0.org2.example.com:9052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:9052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org2.example.com:9051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer0.org2.example.com:9051",
+        "CORE_PEER_ID": "peer0.org2.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:9051",
+        "CORE_PEER_LOCALMSPID": "Org2MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 9051,
+          "published": "9051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9455,
+          "published": "9455",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer0.org2.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer0.org3.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer0.org3.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer0org3\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer0.org3.example.com:9456",
+        "CORE_PEER_ADDRESS": "peer0.org3.example.com:11051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer0.org3.example.com:11052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:11052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org3.example.com:11051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer0.org3.example.com:11051",
+        "CORE_PEER_ID": "peer0.org3.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:11051",
+        "CORE_PEER_LOCALMSPID": "Org3MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 11051,
+          "published": "11051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9456,
+          "published": "9456",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org3.example.com/peers/peer0.org3.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer0.org3.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer0.org4.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer0.org4.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer0org4\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer0.org4.example.com:9457",
+        "CORE_PEER_ADDRESS": "peer0.org4.example.com:13051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer0.org4.example.com:13052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:13052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org4.example.com:13051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer0.org4.example.com:13051",
+        "CORE_PEER_ID": "peer0.org4.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:13051",
+        "CORE_PEER_LOCALMSPID": "Org4MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 13051,
+          "published": "13051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9457,
+          "published": "9457",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org4.example.com/peers/peer0.org4.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer0.org4.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer0.org5.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer0.org5.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer0org5\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer0.org5.example.com:9458",
+        "CORE_PEER_ADDRESS": "peer0.org5.example.com:15051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer0.org5.example.com:15052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:15052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org5.example.com:15051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer0.org5.example.com:15051",
+        "CORE_PEER_ID": "peer0.org5.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:15051",
+        "CORE_PEER_LOCALMSPID": "Org5MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 15051,
+          "published": "15051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9458,
+          "published": "9458",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org5.example.com/peers/peer0.org5.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer0.org5.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer1.org1.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer1.org1.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer1org1\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer1.org1.example.com:9454",
+        "CORE_PEER_ADDRESS": "peer1.org1.example.com:8051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer1.org1.example.com:8052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:8052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org1.example.com:7051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer1.org1.example.com:8051",
+        "CORE_PEER_ID": "peer1.org1.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:8051",
+        "CORE_PEER_LOCALMSPID": "Org1MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 8051,
+          "published": "8051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9454,
+          "published": "9454",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org1.example.com/peers/peer1.org1.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer1.org1.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer1.org2.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer1.org2.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer1org2\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer1.org2.example.com:9465",
+        "CORE_PEER_ADDRESS": "peer1.org2.example.com:10051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer1.org2.example.com:10052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:10052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org2.example.com:9051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer1.org2.example.com:10051",
+        "CORE_PEER_ID": "peer1.org2.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:10051",
+        "CORE_PEER_LOCALMSPID": "Org2MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 10051,
+          "published": "10051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9465,
+          "published": "9465",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org2.example.com/peers/peer1.org2.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer1.org2.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer1.org3.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer1.org3.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer1org3\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer1.org3.example.com:9466",
+        "CORE_PEER_ADDRESS": "peer1.org3.example.com:12051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer1.org3.example.com:12052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:12052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org3.example.com:11051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer1.org3.example.com:12051",
+        "CORE_PEER_ID": "peer1.org3.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:12051",
+        "CORE_PEER_LOCALMSPID": "Org3MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 12051,
+          "published": "12051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9466,
+          "published": "9466",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org3.example.com/peers/peer1.org3.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer1.org3.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer1.org4.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer1.org4.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer1org4\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer1.org4.example.com:9467",
+        "CORE_PEER_ADDRESS": "peer1.org4.example.com:14051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer1.org4.example.com:14052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:14052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org4.example.com:13051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer1.org4.example.com:14051",
+        "CORE_PEER_ID": "peer1.org4.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:14051",
+        "CORE_PEER_LOCALMSPID": "Org4MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 14051,
+          "published": "14051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9467,
+          "published": "9467",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org4.example.com/peers/peer1.org4.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer1.org4.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "peer1.org5.example.com": {
+      "command": [
+        "peer",
+        "node",
+        "start"
+      ],
+      "container_name": "peer1.org5.example.com",
+      "entrypoint": null,
+      "environment": {
+        "CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG": "{\"peername\":\"peer1org5\"}",
+        "CORE_CHAINCODE_BUILDER": "fabric-trace-ccenv:local",
+        "CORE_CHAINCODE_EXECUTETIMEOUT": "300s",
+        "CORE_CHAINCODE_GOLANG_DYNAMICLINK": "true",
+        "CORE_CHAINCODE_GOLANG_RUNTIME": "fabric-trace-chaincode-runtime:local",
+        "CORE_CHAINCODE_MODE": "docker",
+        "CORE_METRICS_PROVIDER": "prometheus",
+        "CORE_OPERATIONS_LISTENADDRESS": "peer1.org5.example.com:9468",
+        "CORE_PEER_ADDRESS": "peer1.org5.example.com:16051",
+        "CORE_PEER_CHAINCODEADDRESS": "peer1.org5.example.com:16052",
+        "CORE_PEER_CHAINCODELISTENADDRESS": "0.0.0.0:16052",
+        "CORE_PEER_GOSSIP_BOOTSTRAP": "peer0.org5.example.com:15051",
+        "CORE_PEER_GOSSIP_EXTERNALENDPOINT": "peer1.org5.example.com:16051",
+        "CORE_PEER_ID": "peer1.org5.example.com",
+        "CORE_PEER_LISTENADDRESS": "0.0.0.0:16051",
+        "CORE_PEER_LOCALMSPID": "Org5MSP",
+        "CORE_PEER_MSPCONFIGPATH": "/etc/hyperledger/fabric/msp",
+        "CORE_PEER_PROFILE_ENABLED": "false",
+        "CORE_PEER_TLS_CERT_FILE": "/etc/hyperledger/fabric/tls/server.crt",
+        "CORE_PEER_TLS_CLIENTAUTHREQUIRED": "false",
+        "CORE_PEER_TLS_ENABLED": "true",
+        "CORE_PEER_TLS_KEY_FILE": "/etc/hyperledger/fabric/tls/server.key",
+        "CORE_PEER_TLS_ROOTCERT_FILE": "/etc/hyperledger/fabric/tls/ca.crt",
+        "CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE": "fabric_test",
+        "CORE_VM_ENDPOINT": "unix:///host/var/run/docker.sock",
+        "FABRIC_CFG_PATH": "/etc/hyperledger/peercfg",
+        "FABRIC_LOGGING_SPEC": "INFO"
+      },
+      "image": "hyperledger/fabric-peer:2.5.16",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 16051,
+          "published": "16051",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9468,
+          "published": "9468",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/host/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "./docker/peercfg",
+          "target": "/etc/hyperledger/peercfg",
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "../organizations/peerOrganizations/org5.example.com/peers/peer1.org5.example.com",
+          "target": "/etc/hyperledger/fabric",
+          "bind": {}
+        },
+        {
+          "type": "volume",
+          "source": "peer1.org5.example.com",
+          "target": "/var/hyperledger/production",
+          "volume": {}
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer4.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer4.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17504",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18504",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20504",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer4.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node4.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer4.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer5.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer5.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17505",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18505",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20505",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer5.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer5.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node5.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer5.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer6.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer6.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17506",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18506",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20506",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer6.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer6.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node6.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer6.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer7.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer7.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17507",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18507",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20507",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer7.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer7.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node7.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer7.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer8.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer8.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17508",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18508",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20508",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer8.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer8.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node8.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer8.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer9.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer9.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17509",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18509",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20509",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer9.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer9.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node9.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer9.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer10.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer10.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17510",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18510",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20510",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer10.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer10.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node10.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer10.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer11.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer11.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17511",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18511",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20511",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer11.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer11.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node11.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer11.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer12.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer12.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17512",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18512",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20512",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer12.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer12.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node12.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer12.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer13.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer13.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17513",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18513",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20513",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer13.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer13.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node13.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer13.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer14.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer14.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17514",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18514",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20514",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer14.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer14.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node14.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer14.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer15.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer15.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17515",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18515",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20515",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer15.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer15.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node15.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer15.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    },
+    "orderer16.example.com": {
+      "command": [
+        "orderer"
+      ],
+      "container_name": "orderer16.example.com",
+      "entrypoint": null,
+      "environment": {
+        "FABRIC_LOGGING_SPEC": "INFO",
+        "ORDERER_ADMIN_LISTENADDRESS": "0.0.0.0:7053",
+        "ORDERER_ADMIN_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_ADMIN_TLS_CLIENTROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_ADMIN_TLS_ENABLED": "true",
+        "ORDERER_ADMIN_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_ADMIN_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_CHANNELPARTICIPATION_ENABLED": "true",
+        "ORDERER_GENERAL_BOOTSTRAPMETHOD": "none",
+        "ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_CLUSTER_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_GENERAL_LISTENADDRESS": "0.0.0.0",
+        "ORDERER_GENERAL_LISTENPORT": "7050",
+        "ORDERER_GENERAL_LOCALMSPDIR": "/var/hyperledger/orderer/msp",
+        "ORDERER_GENERAL_LOCALMSPID": "OrdererMSP",
+        "ORDERER_GENERAL_TLS_CERTIFICATE": "/var/hyperledger/orderer/tls/server.crt",
+        "ORDERER_GENERAL_TLS_ENABLED": "true",
+        "ORDERER_GENERAL_TLS_PRIVATEKEY": "/var/hyperledger/orderer/tls/server.key",
+        "ORDERER_GENERAL_TLS_ROOTCAS": "[/var/hyperledger/orderer/tls/ca.crt]",
+        "ORDERER_METRICS_PROVIDER": "prometheus",
+        "ORDERER_OPERATIONS_LISTENADDRESS": "0.0.0.0:9443",
+        "MPBFT_SECRET_FILE": "/run/mpbft/node.json",
+        "MPBFT_LISTEN_ADDRESS": "0.0.0.0:7080"
+      },
+      "image": "fabric-trace-orderer:mpbft-v1",
+      "labels": {
+        "service": "hyperledger-fabric"
+      },
+      "networks": {
+        "test": null
+      },
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7050,
+          "published": "17516",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7053,
+          "published": "18516",
+          "protocol": "tcp"
+        },
+        {
+          "host_ip": "127.0.0.1",
+          "target": 7080,
+          "published": "20516",
+          "protocol": "tcp"
+        }
+      ],
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../fabric-source/sampleconfig/orderer.yaml",
+          "target": "/etc/hyperledger/fabric/orderer.yaml",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer16.example.com/msp",
+          "target": "/var/hyperledger/orderer/msp",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/organizations/ordererOrganizations/example.com/orderers/orderer16.example.com/tls",
+          "target": "/var/hyperledger/orderer/tls",
+          "read_only": true
+        },
+        {
+          "type": "bind",
+          "source": "../.mpbft/native/shares/node16.json",
+          "target": "/run/mpbft/node.json",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "orderer16.example.com",
+          "target": "/var/hyperledger/production/orderer"
+        }
+      ],
+      "working_dir": "/root"
+    }
+  },
+  "volumes": {
+    "orderer.example.com": {
+      "name": "fabric-trace_orderer.example.com"
+    },
+    "orderer2.example.com": {
+      "name": "fabric-trace_orderer2.example.com"
+    },
+    "orderer3.example.com": {
+      "name": "fabric-trace_orderer3.example.com"
+    },
+    "peer0.org1.example.com": {
+      "name": "fabric-trace_peer0.org1.example.com"
+    },
+    "peer0.org2.example.com": {
+      "name": "fabric-trace_peer0.org2.example.com"
+    },
+    "peer0.org3.example.com": {
+      "name": "fabric-trace_peer0.org3.example.com"
+    },
+    "peer0.org4.example.com": {
+      "name": "fabric-trace_peer0.org4.example.com"
+    },
+    "peer0.org5.example.com": {
+      "name": "fabric-trace_peer0.org5.example.com"
+    },
+    "peer1.org1.example.com": {
+      "name": "fabric-trace_peer1.org1.example.com"
+    },
+    "peer1.org2.example.com": {
+      "name": "fabric-trace_peer1.org2.example.com"
+    },
+    "peer1.org3.example.com": {
+      "name": "fabric-trace_peer1.org3.example.com"
+    },
+    "peer1.org4.example.com": {
+      "name": "fabric-trace_peer1.org4.example.com"
+    },
+    "peer1.org5.example.com": {
+      "name": "fabric-trace_peer1.org5.example.com"
+    },
+    "orderer4.example.com": {
+      "name": "fabric-trace_orderer4.example.com"
+    },
+    "orderer5.example.com": {
+      "name": "fabric-trace_orderer5.example.com"
+    },
+    "orderer6.example.com": {
+      "name": "fabric-trace_orderer6.example.com"
+    },
+    "orderer7.example.com": {
+      "name": "fabric-trace_orderer7.example.com"
+    },
+    "orderer8.example.com": {
+      "name": "fabric-trace_orderer8.example.com"
+    },
+    "orderer9.example.com": {
+      "name": "fabric-trace_orderer9.example.com"
+    },
+    "orderer10.example.com": {
+      "name": "fabric-trace_orderer10.example.com"
+    },
+    "orderer11.example.com": {
+      "name": "fabric-trace_orderer11.example.com"
+    },
+    "orderer12.example.com": {
+      "name": "fabric-trace_orderer12.example.com"
+    },
+    "orderer13.example.com": {
+      "name": "fabric-trace_orderer13.example.com"
+    },
+    "orderer14.example.com": {
+      "name": "fabric-trace_orderer14.example.com"
+    },
+    "orderer15.example.com": {
+      "name": "fabric-trace_orderer15.example.com"
+    },
+    "orderer16.example.com": {
+      "name": "fabric-trace_orderer16.example.com"
+    }
+  }
+}

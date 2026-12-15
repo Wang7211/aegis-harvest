@@ -1,0 +1,86 @@
+import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import {base,checks,metrics,check,hash,b64,call,view,manage,fixture,cryptoBrowser,upload,bundle,keys,verify,prepared,commit,command,stageEvidence} from './acceptance-lib.mjs'
+const f=await fixture(),u=f.users
+const {browser,crypt}=await cryptoBrowser()
+const output=process.argv[2]||'tmp/implementation/stage2-result.json'
+const evidence={baseUrl:base,started:new Date().toISOString(),checks,metrics}
+const save=()=>fs.writeFileSync(output,JSON.stringify(evidence,null,2))
+const stopped=new Set()
+try {
+ const title='Encrypted collaboration '+Date.now()
+ await command(u.farmer,'batch.create',{title,origin:'Shaanxi',quantity:100,unit:'kg',minTemp:0,maxTemp:8,participants:f.organizations,parents:[]})
+ const batch=(await view(u.quality)).batches.find(b=>b.title===title);evidence.batchId=batch.id;save()
+ check('new encrypted-document workflow batch committed',batch.status==='pending_inspection')
+ check('same-role outsider cannot reserve a report',(await call('/api/workspace/documents/reserve',{batchId:batch.id,type:'inspection_report',name:'fake.pdf',size:100},f.outsider,false)).code!==200)
+ const pdf=fs.readFileSync('tmp/implementation/inspection-fixture.pdf')
+ const first=await upload(crypt,u.quality,batch.id,pdf,{name:'inspection-v1.pdf'})
+ const second=await upload(crypt,u.quality,batch.id,Buffer.concat([pdf,Buffer.from('\n% Second independently encrypted report')]),{name:'inspection-annex.pdf',storageBatch:first.d.anchorId})
+ evidence.documents=[first.d.id,second.d.id];save()
+ check('two ciphertexts share one storage BID',first.d.anchorId===second.d.anchorId)
+ const p=await prepared(u.quality,'anchor.publish',{documents:evidence.documents}),event=JSON.parse(p.payload)
+ check('constant-size anchor excludes per-object data',Object.keys(event.data).sort().join(',')==='count,epoch,id,manifestCID,owner,root,versionDigest'&&event.data.count===2&&!p.payload.includes(first.d.id))
+ const tx=await commit(u.quality,p)
+ check('two objects anchored by one Fabric transaction',tx.state==='committed'&&tx.txId.length===64)
+ const current=await bundle(u.quality,first.d.id),encrypted=verify(current),ownerKeys=await keys(u.quality,first.d.id)
+ const decoded=await crypt({op:'decrypt',encrypted,aad:current.document.aad,keys:ownerKeys.keys})
+ check('browser WASM decrypts original PDF byte-for-byte',hash(Buffer.from(decoded.plain,'base64'))===hash(pdf))
+ for(let i=0;i<3;i++) {
+  const raw=Buffer.from(await(await fetch('http://127.0.0.1:'+(15001+i)+'/api/v0/cat?arg='+first.d.dataCID,{method:'POST',signal:AbortSignal.timeout(30000)})).arrayBuffer())
+  check('IPFS node '+i+' retrieves identical encrypted data object',hash(raw)=== (evidence.dataObjectHash||hash(raw)))
+  evidence.dataObjectHash=hash(raw)
+  check('node '+i+' stores self-contained ciphertext without plaintext',raw.subarray(0,8).toString()==='FTDATA1\n'&&!raw.includes(pdf))
+ }
+ const status=await(await fetch('http://127.0.0.1:19094/pins/'+first.d.dataCID)).json()
+ check('Cluster confirms at least two actual pinned replicas',Object.values(status.peer_map).filter(p=>p.status==='pinned').length>=2)
+ check('partner without grant denied capsule bundle',(await call('/api/workspace/documents/'+first.d.id+'/bundle',undefined,u.factory,false)).code!==200)
+ check('partner without grant denied key tickets',(await call('/api/workspace/documents/'+first.d.id+'/tickets',undefined,u.factory,false)).code!==200)
+ const share=await manage(u.factory,'share.request',{documentId:first.d.id,reason:'Verify inspection before processing'})
+ check('different enterprise cannot approve the owner grant',(await call('/api/workspace/manage/share.approve',{id:share.id},u.farmer,false)).code!==200)
+ await manage(u.quality,'share.approve',{id:share.id})
+ const partnerKeys=await keys(u.factory,first.d.id)
+ const partnerPlain=await crypt({op:'decrypt',encrypted,aad:current.document.aad,keys:partnerKeys.keys})
+ check('approved partner decrypts using fragments from two authorities',hash(Buffer.from(partnerPlain.plain,'base64'))===hash(pdf))
+ const forged={...partnerKeys.tickets[0],claims:b64(Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(partnerKeys.tickets[0].claims,'base64')),gid:f.outsider.id})))}
+ check('forged GID issuance ticket rejected',(await fetch(forged.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(forged)})).status===403)
+ await manage(u.quality,'share.revoke',{id:share.id})
+ const updated=await bundle(u.quality,first.d.id),newEncrypted=verify(updated)
+ check('revocation advances root and capsule while data CID stays immutable',updated.document.dataCID===current.document.dataCID&&updated.document.keyCID!==current.document.keyCID&&updated.anchor.epoch===current.anchor.epoch+1&&updated.anchor.root!==current.anchor.root)
+ check('revoked partner denied fresh key tickets',(await call('/api/workspace/documents/'+first.d.id+'/tickets',undefined,u.factory,false)).code!==200)
+ let oldFailed=false;try{await crypt({op:'decrypt',encrypted:newEncrypted,aad:current.document.aad,keys:partnerKeys.keys})}catch{oldFailed=true}
+ check('cached old fragments cannot decrypt the current capsule',oldFailed)
+ const fresh=await keys(u.quality,first.d.id)
+ check('remaining legitimate user decrypts after fragment refresh',hash(Buffer.from((await crypt({op:'decrypt',encrypted:newEncrypted,aad:current.document.aad,keys:fresh.keys})).plain,'base64'))===hash(pdf))
+ const oldTicket=partnerKeys.tickets.find(t=>t.url.includes('19502'))
+ check('old unexpired scope ticket rejected after version rotation',(await fetch(oldTicket.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(oldTicket)})).status===409)
+ check('historical cached capsule boundary is explicit',hash(Buffer.from((await crypt({op:'decrypt',encrypted,aad:current.document.aad,keys:partnerKeys.keys})).plain,'base64'))===hash(pdf))
+ const unchanged=await bundle(u.quality,second.d.id)
+ check('unaffected object remains valid in the new batch root',unchanged.document.dataCID===second.d.dataCID&&unchanged.document.keyCID===second.d.keyCID&&unchanged.anchor.epoch===updated.anchor.epoch)
+ await command(u.quality,'inspect.fail',{batchId:batch.id,reportId:first.d.id})
+ check('failed inspection blocks processing',(await call('/api/workspace/prepare/process',{batchId:batch.id},u.factory,false)).code!==200)
+ check('reinspection cannot reuse the old report',(await call('/api/workspace/prepare/inspect.repass',{batchId:batch.id,reportId:first.d.id},u.quality,false)).code!==200)
+ const revised=await upload(crypt,u.quality,batch.id,pdf,{name:'inspection-v2.pdf',previous:first.d.id})
+ await command(u.quality,'anchor.publish',{documents:[revised.d.id]})
+ await command(u.quality,'inspect.repass',{batchId:batch.id,reportId:revised.d.id})
+ await command(u.factory,'process',{batchId:batch.id,documentId:await stageEvidence(crypt,u.factory,batch.id,'process')})
+ await command(u.logistics,'dispatch',{batchId:batch.id,documentId:await stageEvidence(crypt,u.logistics,batch.id,'dispatch')})
+ check('new anchored report unlocks reinspection, processing and dispatch',(await view(u.shop)).batches.find(b=>b.id===batch.id).status==='in_transit')
+ evidence.revisedDocument=revised.d.id;save()
+ // Only this project's node is stopped; all resources are restored in finally.
+ execFileSync('docker',['stop','fabric-trace-ipfs0'],{stdio:'pipe'});stopped.add('fabric-trace-ipfs0')
+ const degraded=await bundle(u.quality,first.d.id)
+ check('API retrieves ciphertext after primary IPFS node stops',degraded.document.dataCID===first.d.dataCID&&hash(Buffer.from(degraded.encrypted.cipher,'base64'))===first.d.dataHash)
+ execFileSync('docker',['start','fabric-trace-ipfs0'],{stdio:'pipe'});stopped.delete('fabric-trace-ipfs0')
+ let recovered=false;for(let i=0;i<30;i++){try{const r=await fetch('http://127.0.0.1:15001/api/v0/cat?arg='+first.d.dataCID,{method:'POST',signal:AbortSignal.timeout(2000)});if(r.ok&&hash(Buffer.from(await r.arrayBuffer()))===evidence.dataObjectHash){recovered=true;break}}catch{}await new Promise(r=>setTimeout(r,1000))}
+ check('restarted node retains its encrypted object',recovered)
+ const inspect=JSON.parse(execFileSync('docker',['inspect','fabric-trace-edgeproxy'],{encoding:'utf8'}))[0]
+ check('edge proxy has no keys, database credentials or mounts',inspect.Mounts.length===0&&inspect.Config.User==='65532:65532'&&!inspect.Config.Env.some(x=>/^(MYSQL_PASSWORD|JWT_SECRET|.*AUTH_TOKEN|FABRIC_)/.test(x))&&inspect.HostConfig.ReadonlyRootfs)
+ const networks=Object.keys(inspect.NetworkSettings.Networks)
+ check('edge proxy isolated from Fabric, database and authorities',networks.includes('fabric_trace_storage')&&networks.includes('fabric_trace_control')&&!networks.some(n=>['fabric_test','fabric_trace_business','fabric_trace_authority'].includes(n)))
+ evidence.finished=new Date().toISOString();evidence.passed=checks.length;save()
+ console.log(JSON.stringify({passed:checks.length,batchId:batch.id,output}))
+} finally {
+ save()
+ for(const name of stopped)execFileSync('docker',['start',name],{stdio:'pipe'})
+ await browser.close()
+}

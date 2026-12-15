@@ -1,0 +1,7 @@
+@use './variables.scss' as *;
+
+:export {
+  menuText: $menuText;
+  menuActiveText: $menuActiveText;
+  menuBg: $menuBg;
+}
